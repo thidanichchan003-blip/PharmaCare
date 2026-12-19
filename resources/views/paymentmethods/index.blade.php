@@ -1,32 +1,47 @@
+
 @extends('layouts.app')
 
 @section('title', 'Payment Methods')
 
 @section('content')
 
+@php
+    $canManage = auth()->user()->hasRole('Admin');
+@endphp
+
 <div class="d-flex justify-content-between align-items-center mb-4">
 
     <div>
+
         <h2 class="fw-bold">Payment Method Management</h2>
 
         <p class="text-muted">
-            Manage pharmacy payment methods
+            {{ $canManage
+                ? 'Manage pharmacy payment methods'
+                : 'View available pharmacy payment methods' }}
         </p>
+
     </div>
 
-    <a href="{{ route('paymentmethods.create') }}"
-       class="btn btn-primary">
+    @if($canManage)
 
-        <i class="bi bi-plus-lg"></i> Add Method
+        <a href="{{ route('paymentmethods.create') }}"
+           class="btn btn-primary">
 
-    </a>
+            <i class="bi bi-plus-lg"></i> Add Method
+
+        </a>
+
+    @endif
 
 </div>
 
 @if(session('success'))
+
     <div class="alert alert-success">
         {{ session('success') }}
     </div>
+
 @endif
 
 <div class="card shadow-sm p-4">
@@ -41,13 +56,16 @@
                placeholder="Search payment method..."
                value="{{ request('search') }}">
 
-        <button class="btn btn-primary">
+        <button class="btn btn-primary text-nowrap">
+            <i class="bi bi-search me-1"></i>
             Search
         </button>
 
         <a href="{{ route('paymentmethods.index') }}"
            class="btn btn-outline-secondary">
+
             Reset
+
         </a>
 
     </form>
@@ -57,101 +75,123 @@
         <table class="table table-hover align-middle">
 
             <thead>
+
                 <tr>
+
                     <th>ID</th>
                     <th>Method Name</th>
                     <th>Description</th>
                     <th>Status</th>
-                    <th>Actions</th>
+
+                    @if($canManage)
+                        <th>Actions</th>
+                    @endif
+
                 </tr>
+
             </thead>
 
             <tbody>
 
                 @forelse($paymentMethods as $method)
 
-                <tr>
+                    <tr>
 
-                    <td>{{ $method->PaymentMethodID }}</td>
+                        <td>{{ $method->PaymentMethodID }}</td>
 
-                    <td>{{ $method->MethodName }}</td>
+                        <td>{{ $method->MethodName }}</td>
 
-                    <td>{{ $method->Description ?? '-' }}</td>
+                        <td>{{ $method->Description ?? '-' }}</td>
 
-                    <td>
-                        @if($method->IsActive)
-                            <span class="badge bg-success">
-                                Active
-                            </span>
-                        @else
-                            <span class="badge bg-secondary">
-                                Inactive
-                            </span>
-                        @endif
-                    </td>
-
-                    <td>
-
-                        <div class="d-flex gap-2">
-
-                            <a href="{{ route('paymentmethods.edit', $method->PaymentMethodID) }}"
-                               class="btn btn-sm btn-outline-primary">
-                                Edit
-                            </a>
+                        <td>
 
                             @if($method->IsActive)
 
-                                <form action="{{ route('paymentmethods.destroy', $method->PaymentMethodID) }}"
-                                      method="POST">
-
-                                    @csrf
-                                    @method('DELETE')
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-outline-danger"
-                                            onclick="return confirm('Deactivate this payment method?')">
-
-                                        Deactivate
-
-                                    </button>
-
-                                </form>
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
 
                             @else
 
-                                <form action="{{ route('paymentmethods.activate', $method->PaymentMethodID) }}"
-                                      method="POST">
-
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-outline-success">
-
-                                        Activate
-
-                                    </button>
-
-                                </form>
+                                <span class="badge bg-secondary">
+                                    Inactive
+                                </span>
 
                             @endif
 
-                        </div>
+                        </td>
 
-                    </td>
+                        @if($canManage)
 
-                </tr>
+                            <td>
+
+                                <div class="d-flex gap-2">
+
+                                    <a href="{{ route('paymentmethods.edit', $method->PaymentMethodID) }}"
+                                       class="btn btn-sm btn-outline-primary">
+
+                                        <i class="bi bi-pencil-square me-1"></i>
+                                        Edit
+
+                                    </a>
+
+                                    @if($method->IsActive)
+
+                                        <form action="{{ route('paymentmethods.destroy', $method->PaymentMethodID) }}"
+                                              method="POST">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Deactivate this payment method?')">
+
+                                                Deactivate
+
+                                            </button>
+
+                                        </form>
+
+                                    @else
+
+                                        <form action="{{ route('paymentmethods.activate', $method->PaymentMethodID) }}"
+                                              method="POST">
+
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-success">
+
+                                                Activate
+
+                                            </button>
+
+                                        </form>
+
+                                    @endif
+
+                                </div>
+
+                            </td>
+
+                        @endif
+
+                    </tr>
 
                 @empty
 
-                <tr>
-                    <td colspan="5"
-                        class="text-center text-muted py-4">
+                    <tr>
 
-                        No payment methods found.
+                        <td colspan="{{ $canManage ? 5 : 4 }}"
+                            class="text-center text-muted py-4">
 
-                    </td>
-                </tr>
+                            No payment methods found.
+
+                        </td>
+
+                    </tr>
 
                 @endforelse
 

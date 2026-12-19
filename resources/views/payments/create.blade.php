@@ -31,6 +31,7 @@
                 <label class="form-label">Sale</label>
 
                 <select name="SaleID"
+                        id="SaleID"
                         class="form-select"
                         required>
 
@@ -39,10 +40,11 @@
                     @foreach($sales as $sale)
 
                     <option value="{{ $sale->SaleID }}"
-                        @selected(old('SaleID') == $sale->SaleID)>
+                        data-amount="{{ number_format($sale->RemainingAmount, 2, '.', '') }}"
+                        @selected(old('SaleID', request('SaleID')) == $sale->SaleID)>
 
                         Sale #{{ $sale->SaleID }}
-                        - {{ number_format($sale->TotalAmount, 2) }}
+                        - {{ number_format($sale->RemainingAmount, 2) }}
                         - {{ $sale->PaymentStatus }}
 
                     </option>
@@ -88,11 +90,16 @@
 
                 <input type="number"
                        name="Amount"
+                       id="Amount"
                        class="form-control"
                        min="0.01"
                        step="0.01"
                        value="{{ old('Amount') }}"
                        required>
+
+                <small class="text-muted"
+                       id="remainingBalance">
+                </small>
 
             </div>
 
@@ -146,5 +153,46 @@
     </form>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const sale = document.getElementById('SaleID');
+        const amount = document.getElementById('Amount');
+        const balance = document.getElementById('remainingBalance');
+
+        function updateAmount(fillAmount = true) {
+
+            const selected = sale.options[sale.selectedIndex];
+            const remaining = selected?.dataset.amount;
+
+            if (remaining) {
+
+                if (fillAmount) {
+                    amount.value = remaining;
+                }
+
+                amount.max = remaining;
+
+                balance.textContent =
+                    'Outstanding balance: $' + remaining;
+
+            } else {
+
+                amount.value = '';
+                amount.removeAttribute('max');
+                balance.textContent = '';
+
+            }
+        }
+
+        sale.addEventListener('change', function () {
+            updateAmount();
+        });
+
+        updateAmount(amount.value === '');
+
+    });
+</script>
 
 @endsection

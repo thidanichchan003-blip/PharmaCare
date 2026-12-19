@@ -1,7 +1,6 @@
+
 <?php
-use App\Http\Controllers\UnitController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\RoleController;
+
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -19,8 +18,13 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\PaymentMethodController;
+use App\Http\Controllers\UnitController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\RoleController;
+
 
 // Authentication
+
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -32,84 +36,232 @@ Route::middleware('guest')->group(function () {
 
 });
 
-// Protected pages
-Route::middleware('auth')->group(function () {
 
-    Route::get('/', [DashboardController::class, 'index'])
-        ->name('dashboard');
+// Protected Pages
 
-    Route::resource('medicines', MedicineController::class)
-        ->except(['show']);
+Route::middleware(['auth', 'audit'])->group(function () {
 
-    Route::get('/inventory', [InventoryController::class, 'index'])
-        ->name('inventory.index');
 
-    Route::resource('suppliers', SupplierController::class);
+    // ========================================
+    // ALL EMPLOYEE ROLES
+    // ========================================
 
-    Route::resource('purchases', PurchaseController::class);
+    Route::middleware(
+        'role:Admin,Pharmacist,Cashier,Inventory Manager'
+    )->group(function () {
 
-    Route::resource('sales', SaleController::class);
+        // Dashboard
 
-    Route::resource('customers', CustomerController::class);
+        Route::get('/', [DashboardController::class, 'index'])
+            ->name('dashboard');
 
-    Route::resource('prescriptions', PrescriptionController::class);
+        // View Medicines
 
-    Route::resource('payments', PaymentController::class);
+        Route::resource('medicines', MedicineController::class)
+            ->only(['index']);
 
-    Route::get('/reports', [ReportController::class, 'index'])
-        ->name('reports.index');
+        // View Inventory
+
+        Route::get('/inventory',
+            [InventoryController::class, 'index'])
+            ->name('inventory.index');
+
+    });
+
+
+    // ========================================
+    // ADMIN, PHARMACIST, INVENTORY MANAGER
+    // ========================================
+
+    Route::middleware(
+        'role:Admin,Pharmacist,Inventory Manager'
+    )->group(function () {
+
+        // Manage Medicines
+
+        Route::resource('medicines', MedicineController::class)
+            ->except(['index', 'show']);
+
+        // View Categories
+
+        Route::resource('categories', CategoryController::class)
+            ->only(['index']);
+
+        // View Units
+
+        Route::resource('units', UnitController::class)
+            ->only(['index']);
+
+        // Stock Movements
+
+        Route::get('/stockmovements',
+            [StockMovementController::class, 'index'])
+            ->name('stockmovements.index');
+
+    });
+
+
+    // ========================================
+    // ADMIN AND INVENTORY MANAGER
+    // ========================================
+
+    Route::middleware(
+        'role:Admin,Inventory Manager'
+    )->group(function () {
+
+        // Manage Categories
+
+        Route::resource('categories', CategoryController::class)
+            ->except(['index', 'show']);
+
+        Route::patch('/categories/{id}/activate',
+            [CategoryController::class, 'activate'])
+            ->name('categories.activate');
+
+        // Manage Units
+
+        Route::resource('units', UnitController::class)
+            ->except(['index', 'show']);
+
+        Route::patch('/units/{id}/activate',
+            [UnitController::class, 'activate'])
+            ->name('units.activate');
+
+        // Suppliers
+
+        Route::resource('suppliers', SupplierController::class);
+
+        // Purchases - Protected Transaction Records
+
+        Route::resource('purchases', PurchaseController::class)
+            ->only(['index', 'create', 'store', 'show']);
+
+        // Update Purchase Payment Status
+
+        Route::patch('/purchases/{id}/payment-status',
+            [PurchaseController::class, 'updatePaymentStatus'])
+            ->name('purchases.payment-status');
+
+    });
+
+
+    // ========================================
+    // ADMIN, PHARMACIST AND CASHIER
+    // ========================================
+
+    Route::middleware(
+        'role:Admin,Pharmacist,Cashier'
+    )->group(function () {
+
+        // Sales - Protected Transaction Records
+
+        Route::resource('sales', SaleController::class)
+            ->only(['index', 'create', 'store', 'show']);
+
+        // Customers
+
+        Route::resource('customers', CustomerController::class);
+
+    });
+
+
+    // ========================================
+    // ADMIN AND PHARMACIST
+    // ========================================
+
+    Route::middleware(
+        'role:Admin,Pharmacist'
+    )->group(function () {
+
+        // Doctors
+
+        Route::resource('doctors', DoctorController::class)
+            ->except(['show']);
+
+        // Process Prescription
+
+        Route::get('/prescriptions/{id}/process',
+            [PrescriptionController::class, 'process'])
+            ->name('prescriptions.process');
+
+        // Prescriptions
+
+        Route::resource(
+            'prescriptions',
+            PrescriptionController::class
+        );
+
+    });
+
+
+    // ========================================
+    // ADMIN AND CASHIER
+    // ========================================
+
+    Route::middleware(
+        'role:Admin,Cashier'
+    )->group(function () {
+
+       // Payments - Protected Transaction Records
+
+        Route::resource('payments', PaymentController::class)
+    ->only(['index', 'create', 'store', 'show']);
+
+        // View Payment Methods
+
+        Route::resource(
+            'paymentmethods',
+            PaymentMethodController::class
+        )->only(['index']);
+
+    });
+
+
+    // ========================================
+    // ADMINISTRATOR ONLY
+    // ========================================
+
+    Route::middleware('role:Admin')->group(function () {
+
+        // Manage Payment Methods
+
+        Route::resource(
+            'paymentmethods',
+            PaymentMethodController::class
+        )->except(['index', 'show']);
+
+        Route::patch('/paymentmethods/{id}/activate',
+            [PaymentMethodController::class, 'activate'])
+            ->name('paymentmethods.activate');
+
+        // Reports
+
+        Route::get('/reports',
+            [ReportController::class, 'index'])
+            ->name('reports.index');
+
+        // User Management
+
+        Route::resource('users', UserController::class)
+            ->except(['show']);
+
+        // Role Management
+
+        Route::resource('roles', RoleController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        // Audit Logs
+
+        Route::get('/auditlogs',
+            [AuditLogController::class, 'index'])
+            ->name('auditlogs.index');
+
+    });
+
+
+    // Logout
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
 });
-
-
-Route::middleware(['auth', 'role:Admin'])->group(function () {
-
-    Route::resource('users', UserController::class)
-        ->except(['show']);
-
-});
-
-Route::resource('roles', RoleController::class)
-    ->only(['index', 'store', 'update', 'destroy']);
-
-Route::get('/auditlogs', [AuditLogController::class, 'index'])
-    ->middleware(['auth', 'role:Admin'])
-    ->name('auditlogs.index');
-
-Route::resource('doctors', DoctorController::class)
-    ->except(['show']);
-
-
-
-Route::resource('categories', CategoryController::class)
-    ->except(['show']);
-
-Route::patch('/categories/{id}/activate',
-    [CategoryController::class, 'activate']
-)->name('categories.activate');
-
-
-Route::resource('units', UnitController::class)
-    ->except(['show']);
-
-Route::patch('/units/{id}/activate',
-    [UnitController::class, 'activate']
-)->name('units.activate');
-
-
-Route::get('/stockmovements', [
-    StockMovementController::class,
-    'index'
-])->name('stockmovements.index');
-
-
-Route::resource('paymentmethods', PaymentMethodController::class)
-    ->except(['show']);
-
-Route::patch(
-    '/paymentmethods/{id}/activate',
-    [PaymentMethodController::class, 'activate']
-)->name('paymentmethods.activate');

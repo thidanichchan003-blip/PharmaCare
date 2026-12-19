@@ -31,12 +31,14 @@
 
 <div class="card shadow-sm p-4">
 
-    <form method="GET" class="d-flex gap-2 mb-4">
+    <form method="GET"
+          action="{{ route('prescriptions.index') }}"
+          class="d-flex gap-2 mb-4">
 
         <input type="text"
                name="search"
                class="form-control"
-               placeholder="Search customer or doctor..."
+               placeholder="Search customer, doctor or employee username..."
                value="{{ request('search') }}">
 
         <button class="btn btn-primary">
@@ -52,7 +54,7 @@
 
     <div class="table-responsive">
 
-        <table class="table align-middle">
+        <table class="table align-middle table-hover">
 
             <thead>
                 <tr>
@@ -60,6 +62,7 @@
                     <th>Customer</th>
                     <th>Doctor</th>
                     <th>Prescription Date</th>
+                    <th>Registered By</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -82,15 +85,70 @@
                     </td>
 
                     <td>
-                        {{ $prescription->PrescriptionDate }}
+                        {{ $prescription->PrescriptionDate
+                            ? \Carbon\Carbon::parse($prescription->PrescriptionDate)->format('d M Y')
+                            : '-' }}
+                    </td>
+
+                    {{-- Employee responsible for prescription --}}
+
+                    <td>
+
+                        @if($prescription->user)
+
+                            <span style="color:#258e87">
+
+                                <i class="bi bi-person-circle me-1"></i>
+
+                                {{ $prescription->user->FullName
+                                    ?? $prescription->user->Username }}
+
+                            </span>
+
+                        @else
+
+                            <span class="text-muted">
+                                Not recorded
+                            </span>
+
+                        @endif
+
                     </td>
 
                     <td>
-                        <span class="badge {{ $prescription->Status == 'Completed' ? 'bg-success' : 'bg-warning text-dark' }}">
 
-                            {{ $prescription->Status ?? 'Unknown' }}
+                        @if($prescription->Status == 'Completed')
 
-                        </span>
+                            <span class="badge bg-success">
+                                Completed
+                            </span>
+
+                        @elseif($prescription->Status == 'Pending')
+
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+
+                        @elseif($prescription->Status == 'Active')
+
+                            <span class="badge bg-primary">
+                                Active
+                            </span>
+
+                        @elseif($prescription->Status == 'Cancelled')
+
+                            <span class="badge bg-danger">
+                                Cancelled
+                            </span>
+
+                        @else
+
+                            <span class="badge bg-secondary">
+                                {{ $prescription->Status ?? 'Unknown' }}
+                            </span>
+
+                        @endif
+
                     </td>
 
                     <td>
@@ -109,8 +167,8 @@
                 @empty
 
                 <tr>
-                    <td colspan="6"
-                        class="text-center text-muted">
+                    <td colspan="7"
+                        class="text-center text-muted py-4">
 
                         No prescriptions found.
 

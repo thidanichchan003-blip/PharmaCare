@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,230 +105,344 @@
 
     <aside class="sidebar">
 
+        {{-- Brand --}}
+
         <div class="brand">
             <i class="bi bi-capsule"></i>
             PharmaCare
         </div>
 
         @auth
-        <div class="user-profile">
-            <div class="user-avatar">
-                <i class="bi bi-person-circle"></i>
-            </div>
 
-            <div>
-                <div class="user-name">
-                    {{ auth()->user()->FullName }}
+            @php
+
+                $user = auth()->user();
+
+                // Get active employee roles
+
+                $activeRoles = $user->Status
+                    ? $user->roles()
+                        ->where('IsActive', 1)
+                        ->pluck('RoleName')
+                        ->toArray()
+                    : [];
+
+                // Check whether employee has an allowed role
+
+                $canAccess = function (array $allowedRoles) use ($activeRoles) {
+                    return count(
+                        array_intersect($activeRoles, $allowedRoles)
+                    ) > 0;
+                };
+
+                // Role groups
+
+                $allRoles = [
+                    'Admin',
+                    'Pharmacist',
+                    'Cashier',
+                    'Inventory Manager'
+                ];
+
+                $medicineRoles = [
+                    'Admin',
+                    'Pharmacist',
+                    'Inventory Manager'
+                ];
+
+                $inventoryRoles = [
+                    'Admin',
+                    'Inventory Manager'
+                ];
+
+                $salesRoles = [
+                    'Admin',
+                    'Pharmacist',
+                    'Cashier'
+                ];
+
+                $prescriptionRoles = [
+                    'Admin',
+                    'Pharmacist'
+                ];
+
+                $paymentRoles = [
+                    'Admin',
+                    'Cashier'
+                ];
+
+                // Main navigation configuration
+
+                $menus = [
+
+                    [
+                        'name' => 'Dashboard',
+                        'route' => 'dashboard',
+                        'active' => 'dashboard',
+                        'icon' => 'bi-grid',
+                        'roles' => $allRoles
+                    ],
+
+                    [
+                        'name' => 'Medicines',
+                        'route' => 'medicines.index',
+                        'active' => 'medicines.*',
+                        'icon' => 'bi-capsule-pill',
+                        'roles' => $allRoles
+                    ],
+
+                    [
+                        'name' => 'Categories',
+                        'route' => 'categories.index',
+                        'active' => 'categories.*',
+                        'icon' => 'bi-tags',
+                        'roles' => $medicineRoles
+                    ],
+
+                    [
+                        'name' => 'Units',
+                        'route' => 'units.index',
+                        'active' => 'units.*',
+                        'icon' => 'bi-rulers',
+                        'roles' => $medicineRoles
+                    ],
+
+                    [
+                        'name' => 'Inventory',
+                        'route' => 'inventory.index',
+                        'active' => 'inventory.*',
+                        'icon' => 'bi-box-seam',
+                        'roles' => $allRoles
+                    ],
+
+                    [
+                        'name' => 'Stock Movements',
+                        'route' => 'stockmovements.index',
+                        'active' => 'stockmovements.*',
+                        'icon' => 'bi-arrow-left-right',
+                        'roles' => $medicineRoles
+                    ],
+
+                    [
+                        'name' => 'Suppliers',
+                        'route' => 'suppliers.index',
+                        'active' => 'suppliers.*',
+                        'icon' => 'bi-truck',
+                        'roles' => $inventoryRoles
+                    ],
+
+                    [
+                        'name' => 'Purchases',
+                        'route' => 'purchases.index',
+                        'active' => 'purchases.*',
+                        'icon' => 'bi-cart',
+                        'roles' => $inventoryRoles
+                    ],
+
+                    [
+                        'name' => 'Sales',
+                        'route' => 'sales.index',
+                        'active' => 'sales.*',
+                        'icon' => 'bi-receipt',
+                        'roles' => $salesRoles
+                    ],
+
+                    [
+                        'name' => 'Customers',
+                        'route' => 'customers.index',
+                        'active' => 'customers.*',
+                        'icon' => 'bi-people',
+                        'roles' => $salesRoles
+                    ],
+
+                    [
+                        'name' => 'Doctors',
+                        'route' => 'doctors.index',
+                        'active' => 'doctors.*',
+                        'icon' => 'bi-person-vcard',
+                        'roles' => $prescriptionRoles
+                    ],
+
+                    [
+                        'name' => 'Prescriptions',
+                        'route' => 'prescriptions.index',
+                        'active' => 'prescriptions.*',
+                        'icon' => 'bi-file-medical',
+                        'roles' => $prescriptionRoles
+                    ],
+
+                    [
+                        'name' => 'Payments',
+                        'route' => 'payments.index',
+                        'active' => 'payments.*',
+                        'icon' => 'bi-credit-card',
+                        'roles' => $paymentRoles
+                    ],
+
+                    [
+                        'name' => 'Payment Methods',
+                        'route' => 'paymentmethods.index',
+                        'active' => 'paymentmethods.*',
+                        'icon' => 'bi-wallet2',
+                        'roles' => $paymentRoles
+                    ],
+
+                    [
+                        'name' => 'Reports',
+                        'route' => 'reports.index',
+                        'active' => 'reports.*',
+                        'icon' => 'bi-bar-chart',
+                        'roles' => ['Admin']
+                    ]
+
+                ];
+
+                // Administrator navigation
+
+                $adminMenus = [
+
+                    [
+                        'name' => 'User Management',
+                        'route' => 'users.index',
+                        'active' => 'users.*',
+                        'icon' => 'bi-person-gear'
+                    ],
+
+                    [
+                        'name' => 'Role Management',
+                        'route' => 'roles.index',
+                        'active' => 'roles.*',
+                        'icon' => 'bi-shield-check'
+                    ],
+
+                    [
+                        'name' => 'Audit Logs',
+                        'route' => 'auditlogs.index',
+                        'active' => 'auditlogs.*',
+                        'icon' => 'bi-clock-history'
+                    ]
+
+                ];
+
+            @endphp
+
+            {{-- User Profile --}}
+
+            <div class="user-profile">
+
+                <div class="user-avatar">
+                    <i class="bi bi-person-circle"></i>
                 </div>
 
-                <div class="user-role">
-                    {{ auth()->user()->roles->pluck('RoleName')->implode(', ') ?: 'No role assigned' }}
+                <div>
+
+                    <div class="user-name">
+                        {{ $user->FullName }}
+                    </div>
+
+                    <div class="user-role">
+                        {{ implode(', ', $activeRoles) ?: 'No active role' }}
+                    </div>
+
                 </div>
+
             </div>
-        </div>
-    @endauth
 
-        <a href="{{ url('/') }}"
-           class="{{ request()->is('/') ? 'active' : '' }}">
-            <i class="bi bi-grid me-2"></i> Dashboard
-        </a>
+            {{-- Dynamic Navigation --}}
 
-        <a href="{{ url('/medicines') }}"
-           class="{{ request()->is('medicines*') ? 'active' : '' }}">
-            <i class="bi bi-capsule-pill me-2"></i> Medicines
-        </a>
+            @foreach($menus as $menu)
 
-        @auth
-            @if(auth()->user()->hasRole('Admin'))
+                @if($canAccess($menu['roles']))
 
-                <a href="{{ route('categories.index') }}"
-                class="{{ request()->is('categories*') ? 'active' : '' }}">
+                    <a href="{{ route($menu['route']) }}"
+                       class="{{ request()->routeIs($menu['active']) ? 'active' : '' }}">
 
-                    <i class="bi bi-tags me-2"></i>
-                    Categories
+                        <i class="bi {{ $menu['icon'] }} me-2"></i>
 
-                </a>
+                        {{ $menu['name'] }}
 
-            @endif
-        @endauth
+                    </a>
 
-        @auth
-            @if(auth()->user()->hasRole('Admin'))
+                @endif
 
-                <a href="{{ route('units.index') }}"
-                class="{{ request()->is('units*') ? 'active' : '' }}">
+            @endforeach
 
-                    <i class="bi bi-rulers me-2"></i>
-                    Units
+            {{-- Administrator Only --}}
 
-                </a>
+            @if($canAccess(['Admin']))
 
-            @endif
-        @endauth
+                <hr>
 
+                <small class="text-muted px-3">
+                    ADMINISTRATION
+                </small>
 
-       <a href="{{ route('inventory.index') }}"
-            class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}">
-                <i class="bi bi-box-seam me-2"></i> Inventory
-        </a>
+                @foreach($adminMenus as $menu)
 
-        @auth
-            @if(auth()->user()->hasRole('Admin'))
+                    <a href="{{ route($menu['route']) }}"
+                       class="{{ request()->routeIs($menu['active']) ? 'active' : '' }}">
 
-                <a href="{{ route('stockmovements.index') }}"
-                class="{{ request()->is('stockmovements*') ? 'active' : '' }}">
+                        <i class="bi {{ $menu['icon'] }} me-2"></i>
 
-                    <i class="bi bi-arrow-left-right me-2"></i>
-                    Stock Movements
+                        {{ $menu['name'] }}
 
-                </a>
+                    </a>
+
+                @endforeach
 
             @endif
-        @endauth
 
-        <a href="{{ route('suppliers.index') }}"
-            class="{{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                <i class="bi bi-truck me-2"></i> Suppliers
-        </a>
+            {{-- User Information and Logout --}}
 
-        <a href="{{ route('purchases.index') }}"
-            class="{{ request()->is('purchases*') ? 'active' : '' }}">
+            <hr class="mt-4">
 
-                <i class="bi bi-cart me-2"></i> Purchases
-        </a>
+            <div class="px-3 py-2">
 
-        <a href="{{ route('sales.index') }}"
-            class="{{ request()->is('sales*') ? 'active' : '' }}">
+                <div class="d-flex align-items-center gap-3 mb-3">
 
-                <i class="bi bi-receipt me-2"></i> Sales
-        </a>
-        <a href="{{ route('customers.index') }}"
-            class="{{ request()->is('customers*') ? 'active' : '' }}">
+                    <i class="bi bi-person-circle fs-2"
+                       style="color: #3ebbb1;"></i>
 
-                <i class="bi bi-people me-2"></i> Customers
-        </a>
+                    <div>
 
-        <a href="{{ route('doctors.index') }}"
-        class="{{ request()->is('doctors*') ? 'active' : '' }}">
-
-            <i class="bi bi-person-vcard me-2"></i> Doctors
-
-        </a>
-
-        <a href="{{ route('prescriptions.index') }}"
-            class="{{ request()->is('prescriptions*') ? 'active' : '' }}">
-
-                <i class="bi bi-file-medical me-2"></i> Prescriptions
-        </a>
-
-        <a href="{{ route('payments.index') }}"
-            class="{{ request()->is('payments*') ? 'active' : '' }}">
-
-                <i class="bi bi-credit-card me-2"></i> Payments
-        </a>
-
-        @auth
-            @if(auth()->user()->hasRole('Admin'))
-
-                <a href="{{ route('paymentmethods.index') }}"
-                class="{{ request()->is('paymentmethods*') ? 'active' : '' }}">
-
-                    <i class="bi bi-wallet2 me-2"></i>
-                    Payment Methods
-
-                </a>
-
-            @endif
-        @endauth
-
-        <a href="{{ route('reports.index') }}"
-            class="{{ request()->is('reports*') ? 'active' : '' }}">
-
-                <i class="bi bi-bar-chart me-2"></i> Reports
-        </a>
-
-        @auth
-        @if(auth()->user()->hasRole('Admin'))
-
-            <hr>
-
-            <small class="text-muted px-3">
-                ADMINISTRATION
-            </small>
-
-            <a href="{{ route('users.index') }}"
-            class="{{ request()->is('users*') ? 'active' : '' }}">
-
-                <i class="bi bi-person-gear me-2"></i>
-                User Management
-
-            </a>
-
-        <a href="{{ route('roles.index') }}"
-    class="{{ request()->is('roles*') ? 'active' : '' }}">
-
-        <i class="bi bi-shield-check me-2"></i>
-        Role Management
-
-    </a>
-
-            @endif
-            @endauth
-    
-    <a href="{{ route('auditlogs.index') }}"
-    class="{{ request()->is('auditlogs*') ? 'active' : '' }}">
-
-        <i class="bi bi-clock-history me-2"></i>
-        Audit Logs
-
-    </a>
-    
-
-                @auth
-
-                <hr class="mt-4">
-
-                <div class="px-3 py-2">
-
-                    <div class="d-flex align-items-center gap-3 mb-3">
-
-                        <i class="bi bi-person-circle fs-2"
-                        style="color: #3ebbb1;"></i>
-
-                        <div>
-                            <div class="fw-bold">
-                                {{ Auth::user()->FullName }}
-                            </div>
-
-                            <small class="text-muted">
-                                {{ Auth::user()->Username }}
-                            </small>
+                        <div class="fw-bold">
+                            {{ $user->FullName }}
                         </div>
+
+                        <small class="text-muted">
+                            {{ $user->Username }}
+                        </small>
 
                     </div>
 
-                    <form action="{{ route('logout') }}" method="POST">
-
-                        @csrf
-
-                        <button type="submit"
-                                class="btn btn-outline-danger w-100">
-
-                            <i class="bi bi-box-arrow-right me-2"></i>
-                            Logout
-
-                        </button>
-
-                    </form>
-
                 </div>
-    `
-            @endauth
+
+                <form action="{{ route('logout') }}" method="POST">
+
+                    @csrf
+
+                    <button type="submit"
+                            class="btn btn-outline-danger w-100">
+
+                        <i class="bi bi-box-arrow-right me-2"></i>
+                        Logout
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        @endauth
 
     </aside>
 
+    {{-- Main Content --}}
+
     <main class="main-content">
+
         @yield('content')
+
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Sales')
@@ -27,6 +28,14 @@
 
     <div class="alert alert-success">
         {{ session('success') }}
+    </div>
+
+@endif
+
+@if($errors->any())
+
+    <div class="alert alert-danger">
+        {{ $errors->first() }}
     </div>
 
 @endif
@@ -99,27 +108,61 @@
                         {{ number_format($sale->TotalAmount, 2) }}
                     </td>
 
+                    {{-- Payment Status --}}
                     <td>
 
-                        <span class="badge
-                            {{ $sale->PaymentStatus == 'Paid'
-                                ? 'bg-success'
-                                : 'bg-warning text-dark' }}">
+                        @if($sale->PaymentStatus == 'Paid')
 
-                            {{ $sale->PaymentStatus ?? 'Unknown' }}
+                            <span class="badge bg-success">
+                                Paid
+                            </span>
 
-                        </span>
+                        @elseif($sale->PaymentStatus == 'Partial')
+
+                            <span class="badge bg-warning text-dark">
+                                Partial
+                            </span>
+
+                        @elseif($sale->PaymentStatus == 'Unpaid')
+
+                            <span class="badge bg-danger">
+                                Unpaid
+                            </span>
+
+                        @else
+
+                            <span class="badge bg-secondary">
+                                {{ $sale->PaymentStatus ?? 'Unknown' }}
+                            </span>
+
+                        @endif
 
                     </td>
 
+                    {{-- Actions --}}
                     <td>
 
-                        <a href="{{ route('sales.show', $sale->SaleID) }}"
-                           class="btn btn-sm btn-outline-primary">
+                        <div class="d-flex gap-2">
 
-                            <i class="bi bi-eye"></i> View
+                            <a href="{{ route('sales.show', $sale->SaleID) }}"
+                               class="btn btn-sm btn-outline-primary">
 
-                        </a>
+                                <i class="bi bi-eye"></i> View
+
+                            </a>
+
+                            @if(in_array($sale->PaymentStatus, ['Unpaid', 'Partial']))
+
+                                <a href="{{ route('payments.create', ['SaleID' => $sale->SaleID]) }}"
+                                   class="btn btn-sm btn-success">
+
+                                    <i class="bi bi-wallet2"></i> Pay
+
+                                </a>
+
+                            @endif
+
+                        </div>
 
                     </td>
 

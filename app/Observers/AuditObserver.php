@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class AuditObserver
 {
@@ -14,8 +15,24 @@ class AuditObserver
         $oldValue = null,
         $newValue = null
     ): void {
+
+        // These tables are already audited by SQL triggers.
+
+        $triggerTables = [
+            'Medicines',
+            'Batches',
+            'Sales'
+        ];
+
+        if (in_array($model->getTable(), $triggerTables, true)) {
+            return;
+        }
+
+        // Protect sensitive information.
+
         $sensitive = [
             'PasswordHash',
+            'Password',
             'password',
             'remember_token',
             'Email',
@@ -26,20 +43,33 @@ class AuditObserver
             'Instructions'
         ];
 
+        $oldValue = $oldValue === null
+            ? null
+            : Arr::except($oldValue, $sensitive);
+
+        $newValue = $newValue === null
+            ? null
+            : Arr::except($newValue, $sensitive);
+
         AuditLog::create([
-            'UserID' => auth()->id(),
+            'UserID' => auth()->user()?->UserID,
             'TableName' => $model->getTable(),
             'RecordID' => $model->getKey(),
             'ActionType' => $action,
+
             'OldValue' => $oldValue === null
                 ? null
-                : json_encode(Arr::except($oldValue, $sensitive)),
+                : json_encode($oldValue, JSON_THROW_ON_ERROR),
+
             'NewValue' => $newValue === null
                 ? null
-                : json_encode(Arr::except($newValue, $sensitive)),
-            'ActionDate' => now()
+                : json_encode($newValue, JSON_THROW_ON_ERROR),
+
+            'ActionDate' => now('Asia/Phnom_Penh')
         ]);
     }
+
+    // Record newly created data.
 
     public function created(Model $model): void
     {
@@ -51,27 +81,35 @@ class AuditObserver
         );
     }
 
+    // Record updated data.
+
     public function updated(Model $model): void
     {
         $changes = $model->getChanges();
+
+        if (empty($changes)) {
+            return;
+        }
 
         $this->record(
             $model,
             'UPDATE',
             Arr::only(
-                $model->getOriginal(),
+                $model->getRawOriginal(),
                 array_keys($changes)
             ),
             $changes
         );
     }
 
+    // Record deleted data.
+
     public function deleted(Model $model): void
     {
         $this->record(
             $model,
             'DELETE',
-            $model->getOriginal(),
+            $model->getRawOriginal(),
             null
         );
     }

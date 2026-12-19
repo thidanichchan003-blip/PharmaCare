@@ -18,7 +18,8 @@ class Purchase extends Model
         'PurchaseDate',
         'TotalAmount',
         'PurchaseStatus',
-        'CreatedAt'
+        'CreatedAt',
+        'PaymentStatus'
     ];
 
     public function supplier()

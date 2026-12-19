@@ -15,6 +15,7 @@ class Prescription extends Model
     protected $fillable = [
         'CustomerID',
         'DoctorID',
+        'UserID',
         'PrescriptionDate',
         'Notes',
         'Status',
@@ -36,6 +37,17 @@ class Prescription extends Model
             Doctor::class,
             'DoctorID',
             'DoctorID'
+        );
+    }
+
+    // Employee responsible for registering prescription
+
+    public function user()
+    {
+        return $this->belongsTo(
+            User::class,
+            'UserID',
+            'UserID'
         );
     }
 

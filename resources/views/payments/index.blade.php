@@ -48,7 +48,7 @@
 
     <div class="table-responsive">
 
-        <table class="table align-middle">
+        <table class="table align-middle table-hover">
 
             <thead>
                 <tr>
@@ -58,6 +58,7 @@
                     <th>Amount</th>
                     <th>Payment Date</th>
                     <th>Reference No.</th>
+                    <th>Received By</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -76,15 +77,36 @@
                         {{ $payment->paymentMethod->MethodName ?? '-' }}
                     </td>
 
-                    <td>
-                        {{ number_format($payment->Amount, 2) }}
+                    <td class="fw-semibold">
+                        ${{ number_format($payment->Amount, 2) }}
                     </td>
 
                     <td>
-                        {{ $payment->PaymentDate?->format('Y-m-d H:i') ?? '-' }}
+                        {{ $payment->PaymentDate?->format('d M Y, H:i') ?? '-' }}
                     </td>
 
                     <td>{{ $payment->ReferenceNo ?? '-' }}</td>
+
+                    {{-- Employee responsible for payment --}}
+
+                    <td>
+                        @if($payment->user)
+
+                            <span style="color:#258e87">
+                                <i class="bi bi-person-circle me-1"></i>
+
+                                {{ $payment->user->FullName
+                                    ?? $payment->user->Username }}
+                            </span>
+
+                        @else
+
+                            <span class="text-muted">
+                                Not recorded
+                            </span>
+
+                        @endif
+                    </td>
 
                     <td>
                         <span class="badge {{ in_array($payment->Status, ['Completed', 'Paid']) ? 'bg-success' : 'bg-secondary' }}">
@@ -103,8 +125,8 @@
                 @empty
 
                 <tr>
-                    <td colspan="8"
-                        class="text-center text-muted">
+                    <td colspan="9"
+                        class="text-center text-muted py-4">
                         No payments found.
                     </td>
                 </tr>

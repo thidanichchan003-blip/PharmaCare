@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Purchases')
@@ -21,6 +22,12 @@
 @if(session('success'))
     <div class="alert alert-success">
         {{ session('success') }}
+    </div>
+@endif
+
+@if($errors->any())
+    <div class="alert alert-danger">
+        {{ $errors->first() }}
     </div>
 @endif
 
@@ -55,7 +62,8 @@
                     <th>Supplier</th>
                     <th>Purchase Date</th>
                     <th>Total Amount</th>
-                    <th>Status</th>
+                    <th>Purchase Status</th>
+                    <th>Payment Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -79,6 +87,7 @@
                         {{ number_format($purchase->TotalAmount, 2) }}
                     </td>
 
+                    {{-- Purchase Status --}}
                     <td>
                         <span class="badge
                             {{ $purchase->PurchaseStatus == 'Received'
@@ -90,13 +99,66 @@
                         </span>
                     </td>
 
+                    {{-- Payment Status --}}
                     <td>
-                        <a href="{{ route('purchases.show', $purchase->PurchaseID) }}"
-                           class="btn btn-sm btn-outline-primary">
+                        @if($purchase->PaymentStatus == 'Paid')
 
-                            <i class="bi bi-eye"></i> View
+                            <span class="badge bg-success">
+                                Paid
+                            </span>
 
-                        </a>
+                        @elseif($purchase->PaymentStatus == 'Partial')
+
+                            <span class="badge bg-warning text-dark">
+                                Partial
+                            </span>
+
+                        @else
+
+                            <span class="badge bg-danger">
+                                Unpaid
+                            </span>
+
+                        @endif
+                    </td>
+
+                    {{-- Actions --}}
+                    <td>
+                        <div class="d-flex gap-2 align-items-center">
+
+                            <a href="{{ route('purchases.show', $purchase->PurchaseID) }}"
+                               class="btn btn-sm btn-outline-primary">
+
+                                <i class="bi bi-eye"></i> View
+
+                            </a>
+
+                            <form action="{{ route('purchases.payment-status', $purchase->PurchaseID) }}"
+                                  method="POST">
+
+                                @csrf
+                                @method('PATCH')
+
+                                <select name="PaymentStatus"
+                                        class="form-select form-select-sm"
+                                        onchange="if(confirm('Update payment status?')) { this.form.submit(); } else { this.value = '{{ $purchase->PaymentStatus }}'; }">
+
+                                    @foreach(['Unpaid', 'Partial', 'Paid'] as $status)
+
+                                        <option value="{{ $status }}"
+                                            {{ $purchase->PaymentStatus == $status ? 'selected' : '' }}>
+
+                                            {{ $status }}
+
+                                        </option>
+
+                                    @endforeach
+
+                                </select>
+
+                            </form>
+
+                        </div>
                     </td>
 
                 </tr>
@@ -104,7 +166,7 @@
                 @empty
 
                 <tr>
-                    <td colspan="6" class="text-center text-muted">
+                    <td colspan="7" class="text-center text-muted">
                         No purchases found.
                     </td>
                 </tr>

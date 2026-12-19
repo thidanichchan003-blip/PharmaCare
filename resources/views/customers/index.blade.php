@@ -42,7 +42,7 @@
         <input type="text"
                name="search"
                class="form-control"
-               placeholder="Search customer..."
+               placeholder="Search by name, phone or email..."
                value="{{ request('search') }}">
 
         <button class="btn btn-primary">
@@ -81,7 +81,9 @@
 
                     <td>{{ $customer->CustomerID }}</td>
 
-                    <td>{{ $customer->CustomerName }}</td>
+                    <td class="fw-semibold">
+                        {{ $customer->CustomerName }}
+                    </td>
 
                     <td>{{ $customer->Phone ?? '-' }}</td>
 
@@ -93,12 +95,26 @@
 
                         <div class="d-flex gap-2">
 
+                            {{-- View Customer --}}
+
+                            <a href="{{ route('customers.show', $customer->CustomerID) }}"
+                               class="btn btn-sm text-white"
+                               style="background-color: #3ebbb1;">
+
+                                <i class="bi bi-eye"></i> View
+
+                            </a>
+
+                            {{-- Edit Customer --}}
+
                             <a href="{{ route('customers.edit', $customer->CustomerID) }}"
                                class="btn btn-sm btn-outline-primary">
 
                                 Edit
 
                             </a>
+
+                            {{-- Delete Customer --}}
 
                             <form method="POST"
                                   action="{{ route('customers.destroy', $customer->CustomerID) }}"
@@ -107,8 +123,11 @@
                                 @csrf
                                 @method('DELETE')
 
-                                <button class="btn btn-sm btn-outline-danger">
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+
                                     Delete
+
                                 </button>
 
                             </form>

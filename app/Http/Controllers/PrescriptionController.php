@@ -17,7 +17,8 @@ class PrescriptionController extends Controller
 
         $prescriptions = Prescription::with([
             'customer',
-            'doctor'
+            'doctor',
+            'user'
         ])
         ->when($search, function ($query) use ($search) {
             $query->where(function ($q) use ($search) {
@@ -26,6 +27,9 @@ class PrescriptionController extends Controller
                 })
                 ->orWhereHas('doctor', function ($d) use ($search) {
                     $d->where('DoctorName', 'like', "%{$search}%");
+                })
+                ->orWhereHas('user', function ($u) use ($search) {
+                    $u->where('Username', 'like', "%{$search}%");
                 });
             });
         })
@@ -73,16 +77,29 @@ class PrescriptionController extends Controller
             'items.*.Instructions' => 'nullable|string|max:255'
         ]);
 
-        DB::transaction(function () use ($data) {
+        // Get the currently authenticated employee
+
+        $userId = auth()->user()?->UserID;
+
+        if (!$userId) {
+            abort(403, 'Please log in to register a prescription.');
+        }
+
+        DB::transaction(function () use ($data, $userId) {
+
+            // Create prescription with employee ID
 
             $prescription = Prescription::create([
                 'CustomerID' => $data['CustomerID'],
                 'DoctorID' => $data['DoctorID'],
+                'UserID' => $userId,
                 'PrescriptionDate' => $data['PrescriptionDate'],
                 'Notes' => $data['Notes'] ?? null,
                 'Status' => 'Pending',
                 'CreatedAt' => now()
             ]);
+
+            // Record prescription medicine details
 
             foreach ($data['items'] as $item) {
 
@@ -105,12 +122,93 @@ class PrescriptionController extends Controller
         $prescription = Prescription::with([
             'customer',
             'doctor',
+            'user',
             'details.medicine'
         ])->findOrFail($id);
+
+        // Calculate dispensed and remaining quantities
+
+        foreach ($prescription->details as $detail) {
+
+            $detail->DispensedQuantity = DB::table('SaleDetails')
+                ->where(
+                    'PrescriptionDetailID',
+                    $detail->PrescriptionDetailID
+                )
+                ->sum('Quantity');
+
+            $detail->RemainingQuantity = max(
+                0,
+                $detail->Quantity - $detail->DispensedQuantity
+            );
+        }
 
         return view(
             'prescriptions.show',
             compact('prescription')
         );
+    }
+
+    // Process prescription and redirect to sales
+
+    public function process($id)
+    {
+        $prescription = Prescription::with([
+            'customer',
+            'doctor',
+            'details.medicine'
+        ])->findOrFail($id);
+
+        // Check prescription status
+
+        if (!in_array($prescription->Status, [
+            'Pending',
+            'Partial',
+            'Active'
+        ])) {
+
+            return redirect()
+                ->route('prescriptions.show', $id)
+                ->withErrors([
+                    'prescription' =>
+                        'This prescription cannot be processed.'
+                ]);
+        }
+
+        // Check remaining prescribed quantities
+
+        $hasRemaining = false;
+
+        foreach ($prescription->details as $detail) {
+
+            $dispensed = DB::table('SaleDetails')
+                ->where(
+                    'PrescriptionDetailID',
+                    $detail->PrescriptionDetailID
+                )
+                ->sum('Quantity');
+
+            $remaining = $detail->Quantity - $dispensed;
+
+            if ($remaining > 0) {
+                $hasRemaining = true;
+            }
+        }
+
+        if (!$hasRemaining) {
+
+            return redirect()
+                ->route('prescriptions.show', $id)
+                ->withErrors([
+                    'prescription' =>
+                        'No remaining medicines to dispense.'
+                ]);
+        }
+
+        // Redirect to create sale with prescription ID
+
+        return redirect()->route('sales.create', [
+            'PrescriptionID' => $prescription->PrescriptionID
+        ]);
     }
 }
